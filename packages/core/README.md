@@ -186,6 +186,27 @@ avatar.update({ material: "flat" });
 - A material is a value, not a name. `material: "fluffy"`, as it was written before, draws flat and logs one warning that names the import. Keep names in storage and links, and map them to the imported values where you render.
 - The `AvatarMaterial` type is exported by `open-bot-avatar/dom`, not by `open-bot-avatar`.
 
+For storage, API validation, or a material picker, import the serializable names from the server-safe root:
+
+```ts
+import { materialIds, type MaterialId } from "open-bot-avatar";
+
+// readonly ["flat", "fluffy", "glass"]; MaterialId is their string union.
+const selected: MaterialId = materialIds[0];
+```
+
+In your client, resolve a validated name through the separate lookup:
+
+```ts
+import { materials } from "open-bot-avatar/materials";
+
+const avatar = mountAvatar(element, { definition, material: materials[selected] });
+```
+
+`materials.flat` is `"flat"`; `materials.fluffy` and `materials.glass` are the same objects as the individual exports.
+The lookup includes all built-in renderers. Keep individual imports when you only need one finish.
+Importing `materialIds` does not load DOM code or material renderers.
+
 > **Experimental.** Writing a material of your own is not settled. A material is a `CanvasMaterial` (exported by `open-bot-avatar/dom`): `render` draws one shape, the body or one part of a mark, to a canvas image, or returns `null` to have it drawn flat, and `margin` reserves room outside the projected body. `render` is given the renderer's own model of the shape and the view, which are not public yet, so this interface may change in a minor release. Pass the same material object on every update, and return from `render` synchronously. `fluffy` and `glass` as values to pass are stable.
 
 ## React

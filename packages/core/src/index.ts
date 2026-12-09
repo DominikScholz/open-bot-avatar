@@ -20,3 +20,5 @@ export type { FollowState } from './follow.ts';
 export { createAnimator } from './animator.ts';
 export type { Animator, AnimatorInput, AnimatorStep } from './animator.ts';
 export { examples, getExample } from './examples.ts';
+export { materialIds } from './materials.ts';
+export type { MaterialId } from './materials.ts';
