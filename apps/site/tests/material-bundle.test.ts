@@ -5,11 +5,38 @@ import { build } from 'vite';
 
 /** Build real public imports, including the case where a material was imported but never used. */
 describe('opt-in material bundles', () => {
+  it('keeps the serializable names free of DOM code even without tree-shaking', async () => {
+    const result = await build({
+      configFile: false,
+      root: fileURLToPath(new URL('..', import.meta.url)),
+      logLevel: 'silent',
+      resolve: { conditions: process.env.AVATAR_BUNDLE_DIST ? [] : ['open-bot-avatar/source'] },
+      plugins: [{
+        name: 'server-consumer-fixture',
+        resolveId: (id) => id.endsWith('virtual:server-consumer') ? '\0server-consumer' : null,
+        load: (id) => id === '\0server-consumer' ? `
+          export { materialIds } from 'open-bot-avatar';
+        ` : null,
+      }],
+      build: {
+        write: false,
+        lib: { entry: 'virtual:server-consumer', formats: ['es'] },
+        rolldownOptions: { treeshake: false },
+      },
+    });
+    const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => 'output' in r ? r.output : []);
+    const chunks = outputs.filter((o) => o.type === 'chunk');
+    const modules = chunks.flatMap((c) => Object.keys(c.modules));
+    expect(modules.some((id) => /\/materials\.(ts|js)$/.test(id))).toBe(true);
+    expect(modules.some((id) => id.includes('/dom/'))).toBe(false);
+  });
+
   it.each([
     { name: 'flat', imports: '', material: '', fluffy: false, glass: false },
     { name: 'fluffy', imports: 'import { fluffy } from "open-bot-avatar/materials/fluffy";', material: 'material: fluffy,', fluffy: true, glass: false },
     { name: 'glass', imports: 'import { glass } from "open-bot-avatar/materials/glass";', material: 'material: glass,', fluffy: false, glass: true },
     { name: 'unused imports', imports: 'import { fluffy } from "open-bot-avatar/materials/fluffy"; import { glass } from "open-bot-avatar/materials/glass";', material: '', fluffy: false, glass: false },
+    { name: 'lookup', imports: 'import { materials } from "open-bot-avatar/materials";', material: 'material: materials[location.hash ? "fluffy" : "glass"],', fluffy: true, glass: true },
     { name: 'both', imports: 'import { fluffy } from "open-bot-avatar/materials/fluffy"; import { glass } from "open-bot-avatar/materials/glass";', material: 'material: location.hash ? fluffy : glass,', fluffy: true, glass: true },
   ])('$name ships only the requested renderers', async ({ name, imports, material, fluffy, glass }) => {
     const result = await build({

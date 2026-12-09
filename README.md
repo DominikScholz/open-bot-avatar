@@ -99,6 +99,10 @@ avatar.update({ material: "flat" });
 - A material is a value, not a name. `material: "fluffy"`, as it was written before, draws flat and logs one warning that names the import. Keep names in storage and links, and map them to the imported values where you render.
 - Writing a material of your own (the `CanvasMaterial` type) is experimental and may change in a minor release.
 
+For stored settings and API validation, `materialIds` and the `MaterialId` type are available from the server-safe `open-bot-avatar` root.
+On the client, import `materials` from `open-bot-avatar/materials` and pass `material: materials[id]`.
+This lookup includes every built-in renderer; individual imports still let you ship only the finishes you use.
+
 More in the [package README](packages/core/README.md#materials).
 
 ## Custom states
