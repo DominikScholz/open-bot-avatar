@@ -402,7 +402,6 @@ function createRenderer(onContextRestored: () => void): Renderer | null {
 
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
-  gl.enable(gl.SCISSOR_TEST);
 
   gl.uniform1i(u.volumeField, 0);
   gl.activeTexture(gl.TEXTURE1);
@@ -606,7 +605,6 @@ function createRenderer(onContextRestored: () => void): Renderer | null {
     gl.uniformMatrix3fv(u.view, false, [view.cY, view.sY * view.sP, -view.sY * view.cP, 0, view.cP, view.sP, view.sY, -view.cY * view.sP, view.facing]);
 
     gl.viewport(0, 0, pixels, pixels);
-    gl.scissor(0, 0, pixels, pixels);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
