@@ -425,18 +425,17 @@ void main() {
   vec3 probePos = pivot + invView * vec3(screenXY, 0.0);
   float edgeDist = abs(mapSDF(probePos));
 
-  if (pixelSize < 0.85 && edgeDist < max(2.2, pixelSize * 3.0)) {
-    vec2 o1 = vec2( 0.375,  0.125) * pixelSize;
-    vec2 o2 = vec2(-0.125,  0.375) * pixelSize;
-    vec2 o3 = vec2(-0.375, -0.125) * pixelSize;
-    vec2 o4 = vec2( 0.125, -0.375) * pixelSize;
-    result = 0.25 * (
-      traceRay(screenXY + o1, invView, jewelTint, absorbSigma) +
-      traceRay(screenXY + o2, invView, jewelTint, absorbSigma) +
-      traceRay(screenXY + o3, invView, jewelTint, absorbSigma) +
-      traceRay(screenXY + o4, invView, jewelTint, absorbSigma)
-    );
-  } else {
-    result = traceRay(screenXY, invView, jewelTint, absorbSigma);
+  // Keep one traceRay call site. Direct3D (ANGLE on Windows) inlines every call, and five
+  // copies of the ray tracer can take tens of seconds to compile while the page is frozen.
+  int samples = (pixelSize < 0.85 && edgeDist < max(2.2, pixelSize * 3.0)) ? 4 : 1;
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < samples; i++) {
+    vec2 offset = samples == 1 ? vec2(0.0)
+      : i == 0 ? vec2( 0.375,  0.125)
+      : i == 1 ? vec2(-0.125,  0.375)
+      : i == 2 ? vec2(-0.375, -0.125)
+      : vec2( 0.125, -0.375);
+    sum += traceRay(screenXY + offset * pixelSize, invView, jewelTint, absorbSigma);
   }
+  result = sum / float(samples);
 }`;
